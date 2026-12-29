@@ -100,17 +100,17 @@ export default function HeaderNewsInline() {
     <div className="headerNewsInline" aria-label="실시간 인기 뉴스">
       <div className="headerNewsInlineLabel">실시간 인기 뉴스</div>
       <div className="headerNewsInlineViewport">
-        <div
-          className="headerNewsInlineTrack"
-          style={{ transform: `translateY(-${activeIndex * 42}px)` }}
-        >
-          {visibleItems.map((item, index) => (
+        {visibleItems.map((item, index) => {
+          const isActive = index === activeIndex;
+          return (
             <a
               key={`${item.link}-${index}`}
-              className="headerNewsInlineItem"
+              className={`headerNewsInlineItem${isActive ? " isActive" : ""}`}
               href={item.link}
               target="_blank"
               rel="noreferrer"
+              aria-hidden={!isActive}
+              tabIndex={isActive ? undefined : -1}
             >
               <span className="headerNewsInlineRank">{index + 1}</span>
               <div className="headerNewsInlineCopy">
@@ -118,8 +118,8 @@ export default function HeaderNewsInline() {
                 <div className="headerNewsInlineMeta">{relativeLabel(item.pubDate)}</div>
               </div>
             </a>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );

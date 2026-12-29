@@ -184,6 +184,7 @@
 
 .headerNewsInline {
   pointer-events: auto;
+  min-width: 0;
 }
 
 .headerNewsInlineLabel {
@@ -191,31 +192,54 @@
   font-size: 13px;
   font-weight: 900;
   letter-spacing: -0.02em;
+  line-height: 15px;
   margin-bottom: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
+/* Fixed 42px row: one headline per row, truncated on a single line. Rows cross-fade
+   instead of sliding through a clipped, half-visible line. */
 .headerNewsInlineViewport {
+  position: relative;
   height: 42px;
   overflow: hidden;
 }
 
-.headerNewsInlineTrack {
-  transition: transform .45s ease;
-}
-
 .headerNewsInlineItem {
-  min-height: 42px;
+  position: absolute;
+  inset: 0;
+  height: 42px;
+  min-width: 0;
   display: grid;
   grid-template-columns: 22px minmax(0, 1fr);
-  gap: 8px;
+  column-gap: 8px;
   align-items: center;
   color: inherit;
   text-decoration: none;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.headerNewsInlineItem.isActive {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  animation: headerNewsInlineFade .3s ease;
+}
+
+@keyframes headerNewsInlineFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .headerNewsInlineRank {
   width: 22px;
   height: 22px;
+  flex-shrink: 0;
   border-radius: 999px;
   background: rgba(73, 155, 255, 0.12);
   border: 1px solid rgba(73, 155, 255, 0.18);
@@ -229,23 +253,31 @@
 
 .headerNewsInlineCopy {
   min-width: 0;
+  overflow: hidden;
 }
 
 .headerNewsInlineHeadline {
+  height: 18px;
+  max-width: 100%;
   color: var(--text-strong);
   font-size: 13px;
   font-weight: 800;
-  line-height: 1.35;
+  line-height: 18px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .headerNewsInlineMeta {
+  height: 12px;
   margin-top: 2px;
   color: var(--muted);
   font-size: 10px;
   font-weight: 700;
+  line-height: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 [data-theme="light"] .headerNewsInlineLabel {

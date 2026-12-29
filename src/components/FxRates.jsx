@@ -3,12 +3,22 @@ import { fetchFx } from "../api/fxApi";
 import "./FxRates.css";
 
 const FX = [
-  { key: "USDKRW", label: "미국 / USD", flag: "https://flagcdn.com/w40/us.png" },
-  { key: "JPYKRW", label: "일본 / JPY", flag: "https://flagcdn.com/w40/jp.png" },
-  { key: "CNYKRW", label: "중국 / CNY", flag: "https://flagcdn.com/w40/cn.png" },
-  { key: "EURKRW", label: "유럽 / EUR", flag: "https://flagcdn.com/w40/eu.png" },
-  { key: "AUDKRW", label: "호주 / AUD", flag: "https://flagcdn.com/w40/au.png" },
+  { key: "USDKRW", label: "미국 / USD", flag: "https://flagcdn.com/w40/us.png", multiplier: 1 },
+  // Frankfurter returns KRW per 1 JPY; Korea quotes the yen per 100 JPY.
+  { key: "JPYKRW", label: "일본 / JPY (100엔)", flag: "https://flagcdn.com/w40/jp.png", multiplier: 100 },
+  { key: "CNYKRW", label: "중국 / CNY", flag: "https://flagcdn.com/w40/cn.png", multiplier: 1 },
+  { key: "EURKRW", label: "유럽 / EUR", flag: "https://flagcdn.com/w40/eu.png", multiplier: 1 },
+  { key: "AUDKRW", label: "호주 / AUD", flag: "https://flagcdn.com/w40/au.png", multiplier: 1 },
 ];
+
+function scale(value, multiplier) {
+  if (typeof value !== "number" || !Number.isFinite(value)) return value;
+  return value * multiplier;
+}
+
+function round2(v) {
+  return Math.round(v * 100) / 100;
+}
 
 function fmt(n) {
   if (typeof n !== "number" || !Number.isFinite(n)) return "-";
@@ -56,15 +66,18 @@ function toneClass(v) {
 
 function formatPct(p) {
   if (typeof p !== "number" || !Number.isFinite(p)) return "-";
-  const sign = p > 0 ? "+" : p < 0 ? "-" : "";
-  const abs = Math.abs(p);
-  return `${sign}${abs.toFixed(2)}%`;
+  const rounded = round2(p);
+  const sign = rounded > 0 ? "+" : rounded < 0 ? "-" : "";
+  return `${sign}${Math.abs(rounded).toFixed(2)}%`;
 }
 
 function formatDiff(v) {
   if (typeof v !== "number" || !Number.isFinite(v)) return "-";
-  const sign = v > 0 ? "+" : v < 0 ? "-" : "";
-  return `${sign}${Math.abs(v).toLocaleString("ko-KR", {
+  const rounded = round2(v);
+  // Never print "-0.00원" (or "+0.00원") for a move that rounds to zero.
+  if (rounded === 0) return "0.00원";
+  const sign = rounded > 0 ? "+" : "-";
+  return `${sign}${Math.abs(rounded).toLocaleString("ko-KR", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}원`;
@@ -136,20 +149,22 @@ export default function FxRates() {
 
       <div className="fxList">
         {FX.map((c) => {
-          const now = fx?.[c.key];
-          const base = fx?.changes?.[c.key];
+          const multiplier = c.multiplier ?? 1;
+          const now = scale(fx?.[c.key], multiplier);
+          const base = scale(fx?.changes?.[c.key], multiplier);
 
           const diff = diffValue(now, base);
+          const roundedDiff = typeof diff === "number" ? round2(diff) : diff;
           const pct = changePct(now, base);
-          const col = color(diff);
-          const tone = toneClass(diff);
+          const col = color(roundedDiff);
+          const tone = toneClass(roundedDiff);
           const valueText = fmt(now);
 
           const status =
-            typeof diff === "number"
-              ? diff > 0
+            typeof roundedDiff === "number"
+              ? roundedDiff > 0
                 ? "상승"
-                : diff < 0
+                : roundedDiff < 0
                   ? "하락"
                   : "보합"
               : "";
@@ -171,7 +186,7 @@ export default function FxRates() {
               </div>
 
               <div className={`fxRight ${tone}`} style={{ color: col }}>
-                {typeof diff === "number" && typeof pct === "number" ? (
+                {typeof roundedDiff === "number" && typeof pct === "number" ? (
                   <>
                     <div className="fxPct" key={`${c.key}-${tickKey}-pct`}>{formatPct(pct)}</div>
                     <div className="fxDiff" key={`${c.key}-${tickKey}-diff`}>
